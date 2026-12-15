@@ -43,3 +43,9 @@ app.*.map.json
 /android/app/release
 # API Keys and Secrets (do not commit to version control)
 assets/secrets.json
+# Local build secrets (never commit real keys)
+env.json
+*.env
+
+# Live preview renders (real TMDB artwork, regenerate locally)
+test/goldens_live/

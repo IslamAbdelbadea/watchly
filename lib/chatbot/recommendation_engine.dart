@@ -12,7 +12,7 @@ class RecommendationEngine {
     'on',
     'for',
     'with',
-    'to'
+    'to',
   };
 
   /// Tokenize and normalize a string
@@ -28,8 +28,11 @@ class RecommendationEngine {
   /// Recommend movies for a free-text user query using simple token scoring.
   /// This is a lightweight fallback that combines tag overlap and title matches
   /// to reduce overly literal behavior.
-  static List<Movie> recommendForQuery(List<Movie> movies, String query,
-      {int limit = 50}) {
+  static List<Movie> recommendForQuery(
+    List<Movie> movies,
+    String query, {
+    int limit = 50,
+  }) {
     final queryTokens = _tokens(query);
     if (queryTokens.isEmpty) return [];
 
@@ -67,8 +70,9 @@ class RecommendationEngine {
     genre = genre.toLowerCase().trim();
 
     // First, try exact match
-    var results =
-        movies.where((m) => m.tags.toLowerCase().contains(genre)).toList();
+    var results = movies
+        .where((m) => m.tags.toLowerCase().contains(genre))
+        .toList();
 
     // If not enough results, add related movies from broader searches
     if (results.length < 30) {
@@ -89,8 +93,9 @@ class RecommendationEngine {
     // If still not enough, add high-quality movies from general search
     if (results.length < 30) {
       final topMovies = movies
-          .where((m) =>
-              m.posterUrl.isNotEmpty && !results.any((r) => r.id == m.id))
+          .where(
+            (m) => m.posterUrl.isNotEmpty && !results.any((r) => r.id == m.id),
+          )
           .toList();
       results.addAll(topMovies);
     }
@@ -110,7 +115,7 @@ class RecommendationEngine {
         'hero',
         'superhero',
         'thriller',
-        'crime'
+        'crime',
       ],
       'comedy': ['funny', 'humor', 'laugh', 'witty', 'sarcas', 'parodi'],
       'drama': [
@@ -119,7 +124,7 @@ class RecommendationEngine {
         'serious',
         'tragic',
         'conflict',
-        'relationship'
+        'relationship',
       ],
       'horror': [
         'scary',
@@ -128,7 +133,7 @@ class RecommendationEngine {
         'zombie',
         'monster',
         'supernatural',
-        'terror'
+        'terror',
       ],
       'sci-fi': [
         'space',
@@ -139,7 +144,7 @@ class RecommendationEngine {
         'sci',
         'cyborg',
         'dystopi',
-        'apocalyp'
+        'apocalyp',
       ],
       'romance': [
         'love',
@@ -147,7 +152,7 @@ class RecommendationEngine {
         'lover',
         'relationship',
         'passion',
-        'intimate'
+        'intimate',
       ],
       'thriller': [
         'suspense',
@@ -156,7 +161,7 @@ class RecommendationEngine {
         'tense',
         'crime',
         'psycho',
-        'twist'
+        'twist',
       ],
       'adventure': [
         'adventur',
@@ -165,7 +170,7 @@ class RecommendationEngine {
         'journey',
         'travel',
         'expedit',
-        'action'
+        'action',
       ],
       'fantasy': [
         'magical',
@@ -174,7 +179,7 @@ class RecommendationEngine {
         'dragon',
         'knight',
         'enchant',
-        'mythical'
+        'mythical',
       ],
       'animation': [
         'animat',
@@ -182,7 +187,7 @@ class RecommendationEngine {
         'cartoon',
         'family',
         'colorful',
-        'bright'
+        'bright',
       ],
       'family': [
         'family',
@@ -191,7 +196,7 @@ class RecommendationEngine {
         'wholesome',
         'innocent',
         'fun',
-        'animation'
+        'animation',
       ],
       'crime': [
         'crime',
@@ -201,7 +206,7 @@ class RecommendationEngine {
         'mafia',
         'theft',
         'murder',
-        'thriller'
+        'thriller',
       ],
       'documentary': [
         'document',
@@ -210,7 +215,7 @@ class RecommendationEngine {
         'history',
         'factual',
         'nature',
-        'wildlife'
+        'wildlife',
       ],
     };
 
@@ -218,8 +223,11 @@ class RecommendationEngine {
   }
 
   /// Recommendations similar to a given movie using tag overlap and scoring.
-  static List<Movie> recommendSimilar(List<Movie> movies, String movieName,
-      {int limit = 50}) {
+  static List<Movie> recommendSimilar(
+    List<Movie> movies,
+    String movieName, {
+    int limit = 50,
+  }) {
     movieName = movieName.toLowerCase().trim();
 
     // Find the base movie (best match) with better matching logic

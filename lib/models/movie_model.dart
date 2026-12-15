@@ -28,9 +28,8 @@ class Movie {
       year: json['year'] as int? ?? 0,
       runtime: json['runtime'] as int? ?? 0,
       genres: (json['genres'] as List?)?.cast<String>() ?? [],
-      posterUrl: json['posterUrl'] as String? ??
-          json['poster_url'] as String? ??
-          '',
+      posterUrl:
+          json['posterUrl'] as String? ?? json['poster_url'] as String? ?? '',
     );
   }
 }

@@ -9,8 +9,19 @@ import 'dart:convert';
 ///   `users/{uid}/conversations/...`.
 /// - For guest users it persists conversations locally using SharedPreferences.
 class ChatFirebaseService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  // Resolved lazily: constructing the service must not require a live Firebase
+  // app, and every call site already falls back to local storage on error.
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
+
+  User? get _user {
+    try {
+      return _auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static const String _conversationsKey = 'chat_conversations';
   static const String _currentConversationKey = 'current_conversation';
 
@@ -22,7 +33,7 @@ class ChatFirebaseService {
     required String conversationId,
   }) async {
     try {
-      final user = _auth.currentUser;
+      final user = _user;
       if (user != null) {
         await _firestore
             .collection('users')
@@ -31,10 +42,10 @@ class ChatFirebaseService {
             .doc(conversationId)
             .collection('messages')
             .add({
-          'message': message,
-          'isUser': isUser,
-          'timestamp': FieldValue.serverTimestamp(),
-        });
+              'message': message,
+              'isUser': isUser,
+              'timestamp': FieldValue.serverTimestamp(),
+            });
 
         await _firestore
             .collection('users')
@@ -42,9 +53,9 @@ class ChatFirebaseService {
             .collection('conversations')
             .doc(conversationId)
             .update({
-          'lastMessage': message,
-          'lastMessageTime': FieldValue.serverTimestamp(),
-        });
+              'lastMessage': message,
+              'lastMessageTime': FieldValue.serverTimestamp(),
+            });
       } else {
         await _saveMessageLocally(message, isUser, conversationId);
       }
@@ -56,7 +67,10 @@ class ChatFirebaseService {
 
   /// Persist a message locally using SharedPreferences as a JSON string list.
   Future<void> _saveMessageLocally(
-      String message, bool isUser, String conversationId) async {
+    String message,
+    bool isUser,
+    String conversationId,
+  ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final conversations = prefs.getStringList(_conversationsKey) ?? [];
@@ -72,8 +86,9 @@ class ChatFirebaseService {
 
       Map<String, dynamic> conversationData;
       if (conversationJson.isNotEmpty) {
-        conversationData =
-            Map<String, dynamic>.from(json.decode(conversationJson));
+        conversationData = Map<String, dynamic>.from(
+          json.decode(conversationJson),
+        );
       } else {
         conversationData = {
           'id': conversationId,
@@ -84,8 +99,9 @@ class ChatFirebaseService {
         };
       }
 
-      final messages =
-          List<Map<String, dynamic>>.from(conversationData['messages'] ?? []);
+      final messages = List<Map<String, dynamic>>.from(
+        conversationData['messages'] ?? [],
+      );
       messages.add({
         'message': message,
         'isUser': isUser,
@@ -107,17 +123,17 @@ class ChatFirebaseService {
   /// Create a new conversation. Returns the conversation id.
   Future<String> createConversation() async {
     try {
-      final user = _auth.currentUser;
+      final user = _user;
       if (user != null) {
         final docRef = await _firestore
             .collection('users')
             .doc(user.uid)
             .collection('conversations')
             .add({
-          'createdAt': FieldValue.serverTimestamp(),
-          'lastMessage': '',
-          'lastMessageTime': FieldValue.serverTimestamp(),
-        });
+              'createdAt': FieldValue.serverTimestamp(),
+              'lastMessage': '',
+              'lastMessageTime': FieldValue.serverTimestamp(),
+            });
 
         return docRef.id;
       } else {
@@ -155,7 +171,7 @@ class ChatFirebaseService {
   /// Return the latest conversation id for the current user (or guest).
   Future<String?> getLastConversation() async {
     try {
-      final user = _auth.currentUser;
+      final user = _user;
 
       if (user != null) {
         final snapshot = await _firestore
@@ -217,9 +233,10 @@ class ChatFirebaseService {
 
   /// Get messages for a given conversation id. Falls back to local storage if needed.
   Future<List<Map<String, dynamic>>> getConversationMessages(
-      String conversationId) async {
+    String conversationId,
+  ) async {
     try {
-      final user = _auth.currentUser;
+      final user = _user;
 
       if (user != null) {
         final snapshot = await _firestore
@@ -241,7 +258,8 @@ class ChatFirebaseService {
   }
 
   Future<List<Map<String, dynamic>>> _getConversationMessagesLocally(
-      String conversationId) async {
+    String conversationId,
+  ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final conversations = prefs.getStringList(_conversationsKey) ?? [];
@@ -249,8 +267,9 @@ class ChatFirebaseService {
       for (final conversationJson in conversations) {
         if (conversationJson.contains('"id":"$conversationId"')) {
           final data = Map<String, dynamic>.from(json.decode(conversationJson));
-          final messages =
-              List<Map<String, dynamic>>.from(data['messages'] ?? []);
+          final messages = List<Map<String, dynamic>>.from(
+            data['messages'] ?? [],
+          );
 
           messages.sort((a, b) {
             final timeA = DateTime.parse(a['timestamp'] as String);
@@ -271,7 +290,7 @@ class ChatFirebaseService {
   /// List all conversations for the authenticated user.
   Future<List<Map<String, dynamic>>> getUserConversations() async {
     try {
-      final user = _auth.currentUser;
+      final user = _user;
       if (user == null) return [];
 
       final snapshot = await _firestore
@@ -294,7 +313,7 @@ class ChatFirebaseService {
   /// Delete a conversation and its messages for the authenticated user.
   Future<void> deleteConversation(String conversationId) async {
     try {
-      final user = _auth.currentUser;
+      final user = _user;
       if (user == null) return;
 
       final messagesSnapshot = await _firestore

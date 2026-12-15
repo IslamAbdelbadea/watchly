@@ -2,12 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 
 import '../models/movie_model.dart';
 import 'intent_detector.dart';
 import 'recommendation_engine.dart';
-import '../config/api_config.dart';
 
 class ChatBotService {
   List<Movie> _movies = [];
@@ -359,8 +357,9 @@ class ChatBotService {
 
   Future<void> loadData() async {
     try {
-      final data =
-          await rootBundle.loadString('assets/model_ai/movie_data.json');
+      final data = await rootBundle.loadString(
+        'assets/model_ai/movie_data.json',
+      );
       final List decoded = json.decode(data);
       _movies = decoded.map((e) => Movie.fromJson(e)).toList();
 
@@ -369,7 +368,8 @@ class ChatBotService {
 
       debugPrint('✅ Loaded ${_movies.length} movies from database');
       debugPrint(
-          '✅ Loaded AI similarity data for ${_similarityData.length} movies');
+        '✅ Loaded AI similarity data for ${_similarityData.length} movies',
+      );
     } catch (e) {
       debugPrint('❌ Error loading movie data: $e');
     }
@@ -378,11 +378,13 @@ class ChatBotService {
   /// Load similarity data from AI model
   Future<void> _loadSimilarityData() async {
     try {
-      final data =
-          await rootBundle.loadString('assets/model_ai/similarity_data.json');
+      final data = await rootBundle.loadString(
+        'assets/model_ai/similarity_data.json',
+      );
       _similarityData = json.decode(data) as Map<String, dynamic>;
       debugPrint(
-          '✅ Similarity data loaded for ${_similarityData.length} movies');
+        '✅ Similarity data loaded for ${_similarityData.length} movies',
+      );
     } catch (e) {
       debugPrint('❌ Error loading similarity data: $e');
     }
@@ -404,8 +406,11 @@ class ChatBotService {
 
       // If it's recognized as a genre, treat it as genre recommendation
       if (genre != null) {
-        return await _handleGenreRecommendationAsync(genre, message,
-            isArabic: isArabic);
+        return await _handleGenreRecommendationAsync(
+          genre,
+          message,
+          isArabic: isArabic,
+        );
       }
 
       // Otherwise, try to find as a movie name or similar movies
@@ -413,8 +418,11 @@ class ChatBotService {
     }
 
     if (intent == 'genre_recommend') {
-      return await _handleGenreRecommendationAsync(message, message,
-          isArabic: isArabic);
+      return await _handleGenreRecommendationAsync(
+        message,
+        message,
+        isArabic: isArabic,
+      );
     }
 
     if (intent == 'similar_movie') {
@@ -427,57 +435,29 @@ class ChatBotService {
         : 'I did not understand. Try: "Recommend an action movie" or "Movies similar to Inception"';
   }
 
-  /// Asynchronously enrich recommendations with TMDB posters
-  /// This should be called after getting initial recommendations
-  Future<void> enrichLastRecommendationsWithPosters() async {
-    if (_lastRecommendations.isEmpty) return;
-
-    debugPrint(
-        '🔄 Starting async poster enrichment for ${_lastRecommendations.length} movies...');
-
-    // Run enrichment in background
-    _lastRecommendations = await _enrichMoviesWithPosters(_lastRecommendations);
-
-    debugPrint(
-        '✅ Enrichment complete! Now have ${_lastRecommendations.length} movies');
-  }
-
   /// Async version of genre recommendation with poster enrichment
   Future<String> _handleGenreRecommendationAsync(
-      String genre, String originalMessage,
-      {bool isArabic = false}) async {
+    String genre,
+    String originalMessage, {
+    bool isArabic = false,
+  }) async {
     // Get recommendations (sync)
-    String result =
-        _handleGenreRecommendation(genre, originalMessage, isArabic: isArabic);
-
-    // Enrich with TMDB posters (async)
-    if (_lastRecommendations.isNotEmpty) {
-      debugPrint(
-          '🔄 Enriching ${_lastRecommendations.length} recommendations with TMDB posters...');
-      _lastRecommendations =
-          await _enrichMoviesWithPosters(_lastRecommendations);
-      debugPrint(
-          '✅ Enrichment done! ${_lastRecommendations.length} movies now ready');
-    }
+    String result = _handleGenreRecommendation(
+      genre,
+      originalMessage,
+      isArabic: isArabic,
+    );
 
     return result;
   }
 
   /// Async version of similar movie recommendation with poster enrichment
-  Future<String> _handleSimilarMovieAsync(String message,
-      {bool isArabic = false}) async {
+  Future<String> _handleSimilarMovieAsync(
+    String message, {
+    bool isArabic = false,
+  }) async {
     // Get recommendations (sync)
     String result = _handleSimilarMovie(message, isArabic: isArabic);
-
-    // Enrich with TMDB posters (async)
-    if (_lastRecommendations.isNotEmpty) {
-      debugPrint(
-          '🔄 Enriching ${_lastRecommendations.length} recommendations with TMDB posters...');
-      _lastRecommendations =
-          await _enrichMoviesWithPosters(_lastRecommendations);
-      debugPrint(
-          '✅ Enrichment done! ${_lastRecommendations.length} movies now ready');
-    }
 
     return result;
   }
@@ -492,8 +472,9 @@ class ChatBotService {
     for (var i = 0; i < movies.length; i++) {
       final m = movies[i];
       final year = (m.year > 0) ? ' (${m.year})' : '';
-      final rating =
-          (m.rating > 0) ? ' — ⭐ ${m.rating.toStringAsFixed(1)}/10' : '';
+      final rating = (m.rating > 0)
+          ? ' — ⭐ ${m.rating.toStringAsFixed(1)}/10'
+          : '';
       lines.add('${i + 1}. 🎬 ${m.title}$year$rating');
     }
     return lines.join('\n');
@@ -513,7 +494,8 @@ class ChatBotService {
       final similarityEntry = _similarityData[movieIndex.toString()];
       if (similarityEntry == null) {
         debugPrint(
-            '⚠️ No similarity data found for movie at index $movieIndex');
+          '⚠️ No similarity data found for movie at index $movieIndex',
+        );
         return [];
       }
 
@@ -537,7 +519,8 @@ class ChatBotService {
       }
 
       debugPrint(
-          '🧠 AI Similarity: Found ${results.length} matches for ${baseMovie.title}');
+        '🧠 AI Similarity: Found ${results.length} matches for ${baseMovie.title}',
+      );
 
       return results;
     } catch (e) {
@@ -552,10 +535,12 @@ class ChatBotService {
   }
 
   int _tokenOverlap(String a, String b) {
-    final ta =
-        _normalize(a).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toSet();
-    final tb =
-        _normalize(b).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toSet();
+    final ta = _normalize(
+      a,
+    ).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toSet();
+    final tb = _normalize(
+      b,
+    ).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toSet();
     return ta.intersection(tb).length;
   }
 
@@ -591,114 +576,14 @@ class ChatBotService {
   // Return up to [limit] movies that have posters, sampling randomly for variety
   /// Batch fetch posters from TMDB API for movies with missing posters
   /// Replaces movies that couldn't get posters with alternatives from the pool
-  Future<List<Movie>> _enrichMoviesWithPosters(List<Movie> candidates) async {
-    // Use effective API key (from secrets.json or compile-time define)
-    final apiKey = ApiConfig.effectiveTmdbApiKey;
-    if (apiKey.isEmpty) {
-      debugPrint('⚠️ TMDB API key not configured, returning movies as-is');
-      return candidates;
-    }
-
-    final List<Movie> enriched = [];
-    final List<Movie> needsPosters = [];
-    int postersAdded = 0;
-
-    // Separate movies by poster status
-    for (final movie in candidates) {
-      if (movie.posterUrl.isNotEmpty) {
-        enriched.add(movie);
-      } else {
-        needsPosters.add(movie);
-      }
-    }
-
-    // If no movies need posters, return immediately
-    if (needsPosters.isEmpty) {
-      debugPrint('✅ All ${enriched.length} movies already have posters!');
-      return enriched;
-    }
-
-    debugPrint(
-        '🔄 Fetching posters for ${needsPosters.length} movies from TMDB...');
-
-    // Batch fetch posters from TMDB (with rate limiting)
-    for (int i = 0; i < needsPosters.length; i++) {
-      final movie = needsPosters[i];
-
-      try {
-        // Add delay to avoid rate limiting (100ms between requests)
-        if (i > 0) await Future.delayed(const Duration(milliseconds: 100));
-
-        final response = await http
-            .get(
-              Uri.parse(
-                  '${ApiConfig.tmdbBaseUrl}/search/movie?api_key=$apiKey&query=${Uri.encodeComponent(movie.title)}&page=1'),
-            )
-            .timeout(const Duration(seconds: 5));
-
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body) as Map<String, dynamic>;
-          final results = data['results'] as List?;
-
-          if (results != null && results.isNotEmpty) {
-            final posterPath = results[0]['poster_path'];
-            if (posterPath != null && posterPath.isNotEmpty) {
-              // Update movie with fetched poster
-              final enrichedMovie = Movie(
-                id: movie.id,
-                title: movie.title,
-                tags: movie.tags,
-                rating: movie.rating,
-                year: movie.year,
-                runtime: movie.runtime,
-                genres: movie.genres,
-                posterUrl: 'https://image.tmdb.org/t/p/w342$posterPath',
-              );
-              enriched.add(enrichedMovie);
-              postersAdded++;
-              debugPrint('✅ Found poster for: ${movie.title}');
-              continue;
-            }
-          }
-        }
-      } catch (e) {
-        debugPrint('❌ Error fetching poster for ${movie.title}: $e');
-      }
-
-      // If TMDB search failed/no poster found, skip this movie
-      // (Don't add it to enriched, we'll replace it)
-      debugPrint('⏭️ Skipped (no poster): ${movie.title}');
-    }
-
-    debugPrint(
-        '✅ Enrichment done: Added $postersAdded posters from TMDB. Total: ${enriched.length}');
-
-    // If we lost movies due to missing posters, fill from original candidates
-    if (enriched.length < candidates.length) {
-      final lost = candidates.length - enriched.length;
-      debugPrint('⚠️ Lost $lost movies (no poster), trying to backfill...');
-
-      // Try to backfill from candidates that have posters
-      final backfillPool = candidates
-          .where((m) =>
-              m.posterUrl.isNotEmpty && !enriched.any((e) => e.id == m.id))
-          .toList();
-
-      for (int i = 0; i < lost && i < backfillPool.length; i++) {
-        enriched.add(backfillPool[i]);
-        debugPrint('📝 Backfilled: ${backfillPool[i].title}');
-      }
-    }
-
-    return enriched;
-  }
-
   List<Movie> _sampleWithPosters(List<Movie> candidates, int limit) {
     // Separate by poster availability
-    final withPosters =
-        candidates.where((m) => m.posterUrl.isNotEmpty).toList();
-    final withoutPosters =
-        candidates.where((m) => m.posterUrl.isEmpty).toList();
+    final withPosters = candidates
+        .where((m) => m.posterUrl.isNotEmpty)
+        .toList();
+    final withoutPosters = candidates
+        .where((m) => m.posterUrl.isEmpty)
+        .toList();
 
     // Shuffle both lists
     final rnd = Random();
@@ -722,8 +607,11 @@ class ChatBotService {
   // suggestions text removed per user request
 
   // ----- Helper methods for raw input handling -----
-  String _handleGenreRecommendation(String genre, String originalMessage,
-      {bool isArabic = false}) {
+  String _handleGenreRecommendation(
+    String genre,
+    String originalMessage, {
+    bool isArabic = false,
+  }) {
     final extractedGenre = IntentDetector.extractGenre(genre, _genreMap);
 
     if (extractedGenre == null) {
@@ -736,8 +624,10 @@ class ChatBotService {
     var recs = <Movie>[];
 
     // Primary: Genre matching with related keywords
-    final genreResults =
-        RecommendationEngine.recommendByGenre(_movies, extractedGenre);
+    final genreResults = RecommendationEngine.recommendByGenre(
+      _movies,
+      extractedGenre,
+    );
     for (final m in genreResults) {
       if (!recs.any((c) => c.id == m.id)) {
         recs.add(m);
@@ -746,8 +636,10 @@ class ChatBotService {
 
     // Secondary: Token-based search
     if (recs.length < 100) {
-      final tokenRecs =
-          RecommendationEngine.recommendForQuery(_movies, extractedGenre);
+      final tokenRecs = RecommendationEngine.recommendForQuery(
+        _movies,
+        extractedGenre,
+      );
       for (final m in tokenRecs) {
         if (!recs.any((c) => c.id == m.id)) {
           recs.add(m);
@@ -774,12 +666,14 @@ class ChatBotService {
         'historical',
         'war',
         'western',
-        'sports'
+        'sports',
       ];
 
       for (final keyword in relatedKeywords) {
-        final similarRecs =
-            RecommendationEngine.recommendForQuery(_movies, keyword);
+        final similarRecs = RecommendationEngine.recommendForQuery(
+          _movies,
+          keyword,
+        );
         for (final m in similarRecs) {
           if (!recs.any((c) => c.id == m.id)) {
             recs.add(m);
@@ -802,7 +696,8 @@ class ChatBotService {
     if (results.length < 50 && kDebugMode) {
       // Only log in debug mode
       debugPrint(
-          '⚠️ Warning: Only ${results.length} movies found for genre: $extractedGenre');
+        '⚠️ Warning: Only ${results.length} movies found for genre: $extractedGenre',
+      );
     }
 
     _lastRecommendations = results;
@@ -837,7 +732,8 @@ class ChatBotService {
       final similarMovies = _getSimilarMoviesFromAI(baseMovie, limit: 19);
       recs.addAll(similarMovies);
       debugPrint(
-          '🧠 AI model: ${recs.length} recommendations for ${baseMovie.title}');
+        '🧠 AI model: ${recs.length} recommendations for ${baseMovie.title}',
+      );
     }
 
     // Fallback 1: Use tags from the base movie (not the movie name!)
@@ -845,15 +741,18 @@ class ChatBotService {
     if (recs.length < 50 && baseMovie != null) {
       final movieTags = baseMovie.tags; // Use the actual movie's tags
       if (movieTags.isNotEmpty) {
-        final tagBasedRecs =
-            RecommendationEngine.recommendForQuery(_movies, movieTags);
+        final tagBasedRecs = RecommendationEngine.recommendForQuery(
+          _movies,
+          movieTags,
+        );
         for (final m in tagBasedRecs) {
           if (!recs.any((c) => c.id == m.id) && m.id != baseMovie.id) {
             recs.add(m);
           }
         }
         debugPrint(
-            '📌 Tag-based fallback for "${baseMovie.title}": ${tagBasedRecs.length} found');
+          '📌 Tag-based fallback for "${baseMovie.title}": ${tagBasedRecs.length} found',
+        );
       }
     }
 
@@ -862,8 +761,10 @@ class ChatBotService {
       final genres = baseMovie.genres;
       if (genres.isNotEmpty) {
         // Search using the first genre
-        final genreRecs =
-            RecommendationEngine.recommendForQuery(_movies, genres.first);
+        final genreRecs = RecommendationEngine.recommendForQuery(
+          _movies,
+          genres.first,
+        );
         for (final m in genreRecs) {
           if (!recs.any((c) => c.id == m.id) && m.id != baseMovie.id) {
             recs.add(m);
@@ -871,7 +772,8 @@ class ChatBotService {
           }
         }
         debugPrint(
-            '🎬 Genre-based fallback (${genres.first}): ${genreRecs.length} found');
+          '🎬 Genre-based fallback (${genres.first}): ${genreRecs.length} found',
+        );
       }
     }
 
@@ -884,7 +786,8 @@ class ChatBotService {
         }
       }
       debugPrint(
-          '⚠️ No base movie found, using name-based fallback: ${fallback.length} found');
+        '⚠️ No base movie found, using name-based fallback: ${fallback.length} found',
+      );
     }
 
     // Deduplicate while preserving order
