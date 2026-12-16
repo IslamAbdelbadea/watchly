@@ -13,7 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:watchly/core/config/app_config.dart';
 import 'package:watchly/core/l10n/app_strings.dart';
 import 'package:watchly/core/theme/app_theme.dart';
 import 'package:watchly/data/library_service.dart';
@@ -33,10 +32,6 @@ import 'package:watchly/widgets/app_image.dart';
 const _dir = '/tmp/live';
 const _phone = Size(390, 844);
 final _captureKey = GlobalKey();
-
-Map<String, dynamic> _read(String name) =>
-    jsonDecode(File('$_dir/$name.json').readAsStringSync())
-        as Map<String, dynamic>;
 
 bool _ar(http.Request request) =>
     (request.url.queryParameters['language'] ?? 'en').startsWith('ar');
@@ -110,8 +105,9 @@ Future<void> _loadRealImages() async {
   final providers = <String, ImageProvider>{};
   for (final entry in map.entries) {
     final file = File(entry.value as String);
-    if (file.existsSync())
+    if (file.existsSync()) {
       providers[entry.key] = MemoryImage(file.readAsBytesSync());
+    }
   }
   for (final entry in Map<String, ImageProvider>.from(providers).entries) {
     if (entry.key.contains('/w500/')) {
